@@ -23,14 +23,29 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Install oc-notify dependencies (deterministic)
+        run: npm ci --prefix tools/oc-notify --ignore-scripts
+
       - name: Check release version metadata
         run: npm run check:versions
 
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Typecheck oc-notify
+        run: npm --prefix tools/oc-notify run typecheck
+
       - name: Unit tests
         run: npm test
+
+      # The app tsconfig excludes tools/, so preserve the bridge's type
+      # coverage with its own tsconfig, and test both standalone packages.
+      - name: Check standalone tools
+        run: |
+          npm --prefix tools/oc-notify test
+          npm ci --prefix tools/oc-phone-bridge --ignore-scripts
+          npm --prefix tools/oc-phone-bridge run typecheck
+          npm --prefix tools/oc-phone-bridge test
 
   build:
     runs-on: ubuntu-latest
@@ -88,6 +103,18 @@ jobs:
       - name: Expo prebuild
         run: npx expo prebuild --platform android --no-install
 
+      - name: Remove duplicate prebuild launcher resources
+        # The checked-in native tree uses PNG foregrounds; Expo prebuild emits
+        # WebP with the same Android resource name. Keep the generated version
+        # only where its replacement exists. The no-prebuild F-Droid job keeps
+        # its checked-in PNGs.
+        run: |
+          for png in android/app/src/main/res/mipmap-*/ic_launcher_foreground.png; do
+            if [[ -f "$png" && -s "${png%.png}.webp" ]]; then
+              rm -- "$png"
+            fi
+          done
+
       - name: Setup signing
         run: |
           if [[ "${{ github.ref }}" == refs/tags/v* && -n "${{ secrets.KEYSTORE_BASE64 }}" ]]; then
@@ -106,6 +133,10 @@ jobs:
 
       - name: Build APK
         working-directory: android
+        env:
+          # PR artifacts are test builds; do not publish their source maps under
+          # the production release ID. Main and tagged uploads are unchanged.
+          SENTRY_DISABLE_AUTO_UPLOAD: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
         run: ./gradlew assembleRelease
 
       - name: Upload APK artifact
