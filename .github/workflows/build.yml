@@ -103,6 +103,18 @@ jobs:
       - name: Expo prebuild
         run: npx expo prebuild --platform android --no-install
 
+      - name: Remove duplicate prebuild launcher resources
+        # The checked-in native tree uses PNG foregrounds; Expo prebuild emits
+        # WebP with the same Android resource name. Keep the generated version
+        # only where its replacement exists. The no-prebuild F-Droid job keeps
+        # its checked-in PNGs.
+        run: |
+          for png in android/app/src/main/res/mipmap-*/ic_launcher_foreground.png; do
+            if [[ -f "$png" && -s "${png%.png}.webp" ]]; then
+              rm -- "$png"
+            fi
+          done
+
       - name: Setup signing
         run: |
           if [[ "${{ github.ref }}" == refs/tags/v* && -n "${{ secrets.KEYSTORE_BASE64 }}" ]]; then
