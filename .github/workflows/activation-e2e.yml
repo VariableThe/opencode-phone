@@ -116,6 +116,12 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npx expo prebuild --platform android --no-install
+          # Match build.yml when Expo emits WebP alongside the checked-in PNG.
+          for png in android/app/src/main/res/mipmap-*/ic_launcher_foreground.png; do
+            if [[ -f "$png" && -s "${png%.png}.webp" ]]; then
+              rm -- "$png"
+            fi
+          done
           keytool -genkey -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           cd android && ./gradlew assembleRelease
 
