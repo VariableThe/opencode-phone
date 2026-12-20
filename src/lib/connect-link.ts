@@ -107,7 +107,10 @@ function utf8Decode(bytes: number[]): string | null {
         (b3 & 0xc0) !== 0x80
       )
         return null
-      points.push(((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f))
+      const point = ((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f)
+      // F4 90..BF lands past U+10FFFF, where String.fromCodePoint throws.
+      if (point > 0x10ffff) return null
+      points.push(point)
       i += 4
     } else {
       return null

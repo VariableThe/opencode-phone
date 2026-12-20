@@ -107,6 +107,15 @@ test("malformed base64 (padded / std alphabet / garbage) is rejected", () => {
   }
 })
 
+test("UTF-8 past U+10FFFF is rejected, not thrown", () => {
+  // "9JCAgA" is base64url of F4 90 80 80, which would decode to U+110000.
+  // String.fromCodePoint throws on it, so this used to escape the parser
+  // (and the scan screen's handler) as a RangeError.
+  const result = parseConnectLink("ocphone://connect?v=1&d=9JCAgA")
+  assert.equal(result.ok, false)
+  assert.equal(result.error.code, "bad-encoding")
+})
+
 test("d decoding to non-JSON is rejected", () => {
   // "bm90LWpzb24=" is base64("not-json") — re-encoded here as unpadded base64url.
   const result = parseConnectLink("ocphone://connect?v=1&d=bm90LWpzb24")
