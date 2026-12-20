@@ -7,8 +7,13 @@
 // spawn call directly (no shell), so session names with spaces, dashes, or
 // dots need no quoting or escaping — they travel as one argv element.
 //
-// Verified body shape against opencode 2.0.29 (POST /api/pty):
+// Verified body shape against opencode 2.0.29 (POST /api/pty), with a bare
+// session name:
 //   {"title":"tmux: <name>","command":"tmux","args":["attach-session","-t","<name>"]}
+// The client now sends `=<name>` as the -t value. The `=` makes tmux accept
+// only an exact session name: a bare `-t oc` falls back to a unique prefix
+// match and would attach to `oc-2` once `oc` has exited. The `=` form has
+// not been run through an opencode server or tested on a device.
 //
 // No sibling runtime imports — unit-testable with plain `node --test`, same
 // pattern as pty.ts / bridge.ts.
@@ -23,7 +28,7 @@ export interface TmuxAttachBody {
 export function buildTmuxAttachBody(name: string): TmuxAttachBody {
   const trimmed = name.trim()
   if (!trimmed) throw new Error("tmux session name must not be empty")
-  return { title: `tmux: ${trimmed}`, command: "tmux", args: ["attach-session", "-t", trimmed] }
+  return { title: `tmux: ${trimmed}`, command: "tmux", args: ["attach-session", "-t", `=${trimmed}`] }
 }
 
 interface TmuxRecordShape {
@@ -44,7 +49,9 @@ export function tmuxNameFromRecord(record: TmuxRecordShape): string | null {
     const flag = record.args.indexOf("-t")
     if (flag >= 0 && flag + 1 < record.args.length) {
       const name = record.args[flag + 1]
-      if (typeof name === "string" && name.trim()) return name.trim()
+      // Strip the exact-match `=` (records made before it carry the bare name).
+      const bare = typeof name === "string" ? name.trim().replace(/^=/, "") : ""
+      if (bare) return bare
     }
   }
   if (typeof record.title === "string" && record.title.startsWith("tmux: ")) {

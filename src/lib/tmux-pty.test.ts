@@ -13,22 +13,30 @@ test("buildTmuxAttachBody returns the exact POST /api/pty body", () => {
   assert.deepEqual(buildTmuxAttachBody("dev"), {
     title: "tmux: dev",
     command: "tmux",
-    args: ["attach-session", "-t", "dev"],
+    args: ["attach-session", "-t", "=dev"],
   })
 })
 
+test("buildTmuxAttachBody targets the exact session, never a prefix match", () => {
+  // tmux resolves a bare `-t oc` to a session named `oc-2` when `oc` is
+  // gone; `=oc` fails with "can't find session" instead.
+  assert.deepEqual(buildTmuxAttachBody("oc").args, ["attach-session", "-t", "=oc"])
+})
+
 test("buildTmuxAttachBody trims the name and rejects blanks", () => {
-  assert.equal(buildTmuxAttachBody("  dev  ").args[2], "dev")
+  assert.equal(buildTmuxAttachBody("  dev  ").args[2], "=dev")
   assert.throws(() => buildTmuxAttachBody(""), /must not be empty/)
   assert.throws(() => buildTmuxAttachBody("   "), /must not be empty/)
 })
 
 test("buildTmuxAttachBody keeps shell metachars as one argv element (no shell involved)", () => {
   const body = buildTmuxAttachBody("my session; rm -rf /")
-  assert.deepEqual(body.args, ["attach-session", "-t", "my session; rm -rf /"])
+  assert.deepEqual(body.args, ["attach-session", "-t", "=my session; rm -rf /"])
 })
 
 test("tmuxNameFromRecord reads the -t argv value", () => {
+  assert.equal(tmuxNameFromRecord({ command: "tmux", args: ["attach-session", "-t", "=dev"] }), "dev")
+  // PTYs created before exact targets carry the bare name.
   assert.equal(tmuxNameFromRecord({ command: "tmux", args: ["attach-session", "-t", "dev"] }), "dev")
 })
 

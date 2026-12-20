@@ -225,7 +225,9 @@ export async function newSession(opts: NewSessionOptions): Promise<{ name: strin
 export async function killSession(name: string): Promise<{ name: string }> {
   assertValidSessionName(name);
   try {
-    await runner(['kill-session', '-t', name]);
+    // `=` limits tmux to an exact session-name match. A bare `-t oc` falls
+    // back to a unique prefix match and would kill a session named `oc-2`.
+    await runner(['kill-session', '-t', `=${name}`]);
   } catch (err) {
     if (err instanceof TmuxError && tmuxFailedNoServer(err.message)) {
       throw new TmuxError(`session ${JSON.stringify(name)} not found`, 'SESSION_NOT_FOUND', 404);
@@ -263,7 +265,8 @@ export async function tailSession(
   let stdout: string;
   try {
     // capture-pane -S -<lines> = last <lines> lines of the pane history.
-    ({ stdout } = await runner(['capture-pane', '-p', '-t', name, '-S', `-${lines}`]));
+    // `=name:` = the current pane of exactly this session (see killSession).
+    ({ stdout } = await runner(['capture-pane', '-p', '-t', `=${name}:`, '-S', `-${lines}`]));
   } catch (err) {
     if (err instanceof TmuxError && tmuxFailedNoServer(err.message)) {
       throw new TmuxError(`session ${JSON.stringify(name)} not found`, 'SESSION_NOT_FOUND', 404);
