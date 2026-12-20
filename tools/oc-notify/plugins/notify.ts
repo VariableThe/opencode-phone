@@ -2,7 +2,8 @@
  * oc-notify — OpenCode plugin: phone notifications via self-hosted ntfy.
  *
  * Fires on:
- *   - permission.updated  (agent blocked asking for approval)
+ *   - permission.asked    (agent blocked asking for approval; older
+ *                          OpenCode sent permission.updated instead)
  *   - session.idle        (agent finished a turn)
  *   - session.error       (session reported an error)
  *
@@ -50,10 +51,18 @@ type PendingNotice = { type: NotifyType; sessionID: string; summary: string } | 
 function summarizeEvent(event: { type: string; properties: any }): PendingNotice {
   const props = event.properties ?? {};
   switch (event.type) {
-    case "permission.updated": {
-      // properties is a Permission: {id, type, title, sessionID, ...}
+    case "permission.updated":
+    case "permission.asked": {
+      // permission.updated (older OpenCode): {id, type, title, sessionID, ...}
+      // permission.asked (current OpenCode): {id, sessionID, permission,
+      // patterns, ...}. `patterns` holds tool arguments, so it is never sent.
       if (typeof props.id !== "string") return null;
-      const kind = typeof props.type === "string" ? props.type : "permission";
+      const kind =
+        typeof props.type === "string"
+          ? props.type
+          : typeof props.permission === "string"
+            ? props.permission
+            : "permission";
       const title = typeof props.title === "string" ? props.title : "";
       const summary = title ? `${title} (${kind})` : `Approval requested (${kind})`;
       return {
