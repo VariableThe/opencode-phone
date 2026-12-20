@@ -55,7 +55,23 @@ describe('tmux: commands go through execFile argv (no shell)', () => {
       return { stdout: '', stderr: '' };
     });
     await killSession('my-sess_1');
-    assert.deepEqual(seen, ['kill-session', '-t', 'my-sess_1']);
+    assert.deepEqual(seen, ['kill-session', '-t', '=my-sess_1']);
+  });
+
+  it('targets the exact session name (a bare -t name also matches by prefix)', async () => {
+    // tmux resolves a bare `-t oc` to a session named `oc-2` when no `oc`
+    // exists, so DELETE /tmux/oc would kill (and tail would show) `oc-2`.
+    const seen: string[][] = [];
+    stubRunner(async (args) => {
+      seen.push(args);
+      return { stdout: '', stderr: '' };
+    });
+    await killSession('oc');
+    await tailSession('oc', 10);
+    assert.deepEqual(seen, [
+      ['kill-session', '-t', '=oc'],
+      ['capture-pane', '-p', '-t', '=oc:', '-S', '-10'],
+    ]);
   });
 
   it('never invokes the runner for an invalid name (rejected before exec)', async () => {
@@ -185,7 +201,7 @@ describe('tmux: tail line cap', () => {
       return { stdout: 'line1\nline2\n', stderr: '' };
     });
     const out = await tailSession('work', 50);
-    assert.deepEqual(seen, ['capture-pane', '-p', '-t', 'work', '-S', '-50']);
+    assert.deepEqual(seen, ['capture-pane', '-p', '-t', '=work:', '-S', '-50']);
     assert.deepEqual(out, { name: 'work', lines: 50, output: 'line1\nline2\n' });
 
     let called = false;
