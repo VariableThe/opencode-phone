@@ -143,6 +143,39 @@ describe("plugin notify behaviour (real HTTP to stub)", () => {
     assert.equal(received.length, 1);
   });
 
+  it("notifies on permission.asked (current OpenCode) without leaking patterns", async () => {
+    setEnv({ NTFY_URL: baseUrl, NTFY_TOPIC: "oc-test", OC_SERVER_NAME: "rig" });
+    received = [];
+    const onEvent = await loadPlugin();
+    // Payload is OpenCode's permission request: no `type`/`title`; the
+    // permission kind is in `permission`, the command/paths in `patterns`.
+    const evt = {
+      event: {
+        type: "permission.asked",
+        properties: {
+          id: "per_ask1",
+          sessionID: "ses_ask",
+          permission: "bash",
+          patterns: ["rm -rf build"],
+          metadata: {},
+          always: ["rm *"],
+          tool: { messageID: "msg_1", callID: "call_1" },
+        },
+      },
+    } as any;
+    await onEvent(evt);
+    await onEvent(evt);
+    assert.equal(received.length, 1);
+    const [posted] = received.map((r) => JSON.parse(r.body));
+    const embedded = JSON.parse(posted.message);
+    assert.equal(embedded.type, "permission");
+    assert.equal(embedded.sessionID, "ses_ask");
+    assert.equal(embedded.message, "Approval requested (bash)");
+    for (const secret of ["rm -rf build", "rm *", "per_ask1"]) {
+      assert.ok(!(posted.message as string).includes(secret), `must not leak ${secret}`);
+    }
+  });
+
   it("cools down rapid idle repeats for the same session", async () => {
     setEnv({ NTFY_URL: baseUrl, NTFY_TOPIC: "oc-test" });
     received = [];

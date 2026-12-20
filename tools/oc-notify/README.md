@@ -34,9 +34,13 @@ The plugin subscribes to three OpenCode events:
 
 | OpenCode event      | Notification              | ntfy priority |
 |---------------------|---------------------------|---------------|
-| `permission.updated`| Agent is asking approval  | high (4)      |
+| `permission.asked`  | Agent is asking approval  | high (4)      |
 | `session.idle`      | Agent finished a turn     | default (3)   |
 | `session.error`     | Session reported an error | high (4)      |
+
+Older OpenCode releases announced approvals as `permission.updated`; the
+plugin handles that name too. For `permission.asked` only the permission
+kind (e.g. `bash`) is sent, never the request's `patterns`.
 
 Spam guards: permission ids are deduped (ask + reply fire only once);
 idle/error are rate-limited to one per session per 30 s.
