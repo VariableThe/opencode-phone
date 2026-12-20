@@ -123,7 +123,8 @@ jobs:
             fi
           done
           keytool -genkey -v -keystore android/app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          cd android && ./gradlew assembleRelease
+          # Build only the emulator ABI to stay within Gradle's JVM heap.
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
 
       - name: Start mock opencode servers
         run: |
