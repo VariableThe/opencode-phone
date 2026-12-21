@@ -16,6 +16,9 @@ concurrency:
 
 jobs:
   triage:
+    # Source snapshots don't inherit the upstream Play deployment. Require an
+    # explicit schedule opt-in there, not a secret check that masks lost access.
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'dzianisv/opencode-mobile' || vars.ENABLE_PLAY_REVIEW_TRIAGE == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
