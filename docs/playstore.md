@@ -6,6 +6,18 @@ For full company facts (D-U-N-S, address, governor, etc.) see `~/.agents/skills/
 
 ---
 
+## Review triage in source copies
+
+The account and deployment details below describe the upstream app, not
+credentials included with a copy of this repository. Daily review triage runs
+by default only in `dzianisv/opencode-mobile`. In a copy with its own Play
+deployment, configure the `PLAY_STORE_SERVICE_ACCOUNT_JSON` Actions secret
+and set the **repository variable** `ENABLE_PLAY_REVIEW_TRIAGE` to `true`
+to enable scheduled runs. A secret alone does not opt in.
+
+Manual dispatch always runs. Both manual and enabled scheduled runs still
+fail if the credential is missing. This setting does not affect publishing.
+
 ## Account state (as of 2026-05-24)
 
 | Field | Value |
